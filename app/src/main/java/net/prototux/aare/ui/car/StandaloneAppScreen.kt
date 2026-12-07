@@ -41,7 +41,7 @@ internal fun StandaloneAppScreen(runtime: CarRuntime, driving: Boolean, packageN
     val context = LocalContext.current
     val launcher = remember(packageName) { AppLauncher(context) }
     var started by remember(packageName) { mutableStateOf(false) }
-    val paused = driving && !navigation
+    val paused = false
 
     DisposableEffect(packageName) {
         // Hardware / head-unit Back goes to the launched app.

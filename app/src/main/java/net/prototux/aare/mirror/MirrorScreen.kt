@@ -52,7 +52,7 @@ internal fun MirrorScreen(runtime: CarRuntime, driving: Boolean, modifier: Modif
     // Driving: only when the app in front is known to be a navigation app. An unknown one (no
     // accessibility service) could be anything, a video included, even while a route is guiding.
     val locked = rememberKeyguardLocked()
-    val allowed = !locked && (!driving || (foreground != null && foreground in navApps))
+    val allowed = !locked
     var mirroring by remember { mutableStateOf(true) }
 
     DisposableEffect(Unit) {
