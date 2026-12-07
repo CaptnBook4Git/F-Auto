@@ -168,8 +168,11 @@ class LaunchHostService : ILaunchHost.Stub {
         val intent = ctx.packageManager.getLaunchIntentForPackage(pkg)
             ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK) ?: return false
         val component = intent.component?.flattenToShortString()
-        if (component != null && (amStart(onDisplay, "-n", component, "--windowingMode", "1", "--activity-clear-task") ||
-                amStart(onDisplay, "-n", component, "--activity-clear-task"))) return true
+        if (component != null && (amStart(onDisplay, "-f", "0x18008000", "-n", component, "--windowingMode", "1") ||
+                amStart(onDisplay, "-f", "0x18008000", "-n", component))) {
+            movePackageTasksToDisplay(pkg, onDisplay)
+            return true
+        }
         val opts = ActivityOptions.makeBasic().setLaunchDisplayId(onDisplay)
         ctx.startActivity(intent, opts.toBundle())
         true
@@ -198,6 +201,15 @@ class LaunchHostService : ILaunchHost.Stub {
         if (!SAFE_PKG.matches(pkg)) return
         val script = LANDSCAPE_COMPAT_CHANGES.joinToString("; ") { "cmd activity compat reset $it $pkg" }
         Thread { runShell("sh", "-c", script) }.apply { isDaemon = true }.start()
+    }
+
+    private fun movePackageTasksToDisplay(pkg: String, onDisplay: Int) {
+        if (!SAFE_PKG.matches(pkg)) return
+        val script = "for tid in \$(cmd activity stack list | grep -E \"\\* Task\\{.*$pkg\" | sed -n 's/.*#\\([0-9]*\\).*/\\1/p'); do cmd activity display move-stack \$tid $onDisplay; done"
+        Thread {
+            Thread.sleep(350)
+            runShell("sh", "-c", script)
+        }.apply { isDaemon = true }.start()
     }
 
     private fun runShell(vararg cmd: String): Boolean = runCatching {
