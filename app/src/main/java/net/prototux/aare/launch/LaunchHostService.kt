@@ -47,8 +47,7 @@ class LaunchHostService : ILaunchHost.Stub {
         val vd = createDisplay(ctx, surface, width, height, dpi) ?: return -1
         display = vd
         displayId = vd.display.displayId
-        configureDisplay(displayId)
-        enableLandscapeCompat(packageName)
+        prepareDisplayAndCompat(displayId, packageName)
         launchedPkg = packageName
         if (!launch(ctx, packageName, displayId)) {
             Log.w(TAG, "created display ${displayId} but could not launch $packageName on it")
@@ -169,21 +168,23 @@ class LaunchHostService : ILaunchHost.Stub {
      * the system context), which ActivityTaskManager rejects ("package does not belong to uid").
      * The `am` command is what `adb shell` itself uses, so it carries the right identity.
      */
-    private fun configureDisplay(id: Int) {
-        runShell("wm", "fixed-to-user-rotation", "-d", id.toString(), "enabled")
-        runShell("wm", "set-ignore-orientation-request", "-d", id.toString(), "true")
-    }
-
-    private fun enableLandscapeCompat(pkg: String) {
-        for (change in LANDSCAPE_COMPAT_CHANGES) {
-            runShell("am", "compat", "enable", change, pkg)
+    private fun prepareDisplayAndCompat(id: Int, pkg: String) {
+        val cmds = mutableListOf(
+            "cmd window fixed-to-user-rotation -d $id enabled",
+            "cmd window set-ignore-orientation-request -d $id true",
+        )
+        if (SAFE_PKG.matches(pkg)) {
+            for (change in LANDSCAPE_COMPAT_CHANGES) {
+                cmds += "cmd activity compat enable $change $pkg"
+            }
         }
+        runShell("sh", "-c", cmds.joinToString("; "))
     }
 
     private fun resetLandscapeCompat(pkg: String) {
-        for (change in LANDSCAPE_COMPAT_CHANGES) {
-            runShell("am", "compat", "reset", change, pkg)
-        }
+        if (!SAFE_PKG.matches(pkg)) return
+        val script = LANDSCAPE_COMPAT_CHANGES.joinToString("; ") { "cmd activity compat reset $it $pkg" }
+        Thread { runShell("sh", "-c", script) }.apply { isDaemon = true }.start()
     }
 
     private fun runShell(vararg cmd: String): Boolean = runCatching {
@@ -196,7 +197,7 @@ class LaunchHostService : ILaunchHost.Stub {
     }.onFailure { Log.w(TAG, "${cmd.joinToString(" ")} could not run: ${it.message}") }.getOrDefault(false)
 
     private fun amStart(onDisplay: Int, vararg args: String): Boolean = runCatching {
-        val cmd = listOf("am", "start", "--display", onDisplay.toString(), "--user", "0") + args
+        val cmd = listOf("cmd", "activity", "start-activity", "--display", onDisplay.toString(), "--user", "0") + args
         val p = ProcessBuilder(cmd).redirectErrorStream(true).start()
         val out = p.inputStream.bufferedReader().use { it.readText() }.trim()
         val code = p.waitFor()
@@ -258,6 +259,7 @@ class LaunchHostService : ILaunchHost.Stub {
         const val INJECT_INPUT_EVENT_MODE_ASYNC = 0
         const val SHELL_UID = 2000
         const val SHELL_PACKAGE = "com.android.shell"
+        val SAFE_PKG = Regex("^[a-zA-Z0-9._]+$")
         val LANDSCAPE_COMPAT_CHANGES = arrayOf(
             "FORCE_RESIZE_APP",
             "OVERRIDE_ANY_ORIENTATION",
