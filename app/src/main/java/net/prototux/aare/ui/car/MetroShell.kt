@@ -38,6 +38,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,10 +51,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import net.prototux.aare.R
 import net.prototux.aare.ui.theme.LocalCarDimens
 
@@ -132,9 +140,9 @@ private fun MetroDock(state: CarUiState, actions: CarActions) {
     }
 
     Column(
-        Modifier.fillMaxHeight().width(70.dp).clip(RoundedCornerShape(18.dp))
+        Modifier.fillMaxHeight().width(76.dp).clip(RoundedCornerShape(18.dp))
             .background(Metro.dock).border(1.dp, Metro.glassLine, RoundedCornerShape(18.dp))
-            .padding(vertical = 10.dp, horizontal = 6.dp),
+            .padding(vertical = 10.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -147,7 +155,7 @@ private fun MetroDock(state: CarUiState, actions: CarActions) {
             contentAlignment = Alignment.Center,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Clock()
+                MetroClock()
                 if (state.unseen > 0) {
                     Spacer(Modifier.height(3.dp))
                     Box(Modifier.size(6.dp).clip(CircleShape).background(Metro.accent))
@@ -202,6 +210,23 @@ private fun MetroDock(state: CarUiState, actions: CarActions) {
 }
 
 @Composable
+private fun MetroClock() {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = System.currentTimeMillis()
+            delay(1_000 - now % 1_000 + 5)
+        }
+    }
+    val ctx = LocalContext.current
+    val text = android.text.format.DateFormat.format(
+        if (android.text.format.DateFormat.is24HourFormat(ctx)) "H:mm" else "h:mm",
+        now,
+    ).toString()
+    Text(text, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Metro.text, maxLines = 1, softWrap = false)
+}
+
+@Composable
 private fun MetroDockButton(icon: ImageVector, label: String, sizeDp: Int, active: Boolean, onClick: () -> Unit) {
     Box(
         Modifier.size(sizeDp.dp).clip(CircleShape)
@@ -226,24 +251,29 @@ private fun MetroDashboard(
     val hosted = nav != null && (nav.kind == CarAppKind.NAVIGATION || nav.kind == CarAppKind.PROJECTED || nav.kind == CarAppKind.OFFLINE_MAP)
     val shape = RoundedCornerShape(20.dp)
 
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.weight(0.65f).fillMaxHeight().clip(shape).background(Metro.card).border(1.dp, Metro.glassLine, shape)) {
+    Box(modifier) {
+        Box(Modifier.fillMaxSize().clip(shape).background(Metro.card).border(1.dp, Metro.glassLine, shape)) {
             if (nav != null && (hosted || guidance == null)) navMap(nav, Modifier.fillMaxSize())
             else NavCard(state, actions, navMap, Modifier.fillMaxSize())
-
-            if (nav != null) {
-                Box(
-                    Modifier.align(Alignment.TopEnd).padding(10.dp).size(36.dp).clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.55f)).border(1.dp, Metro.glassLine, CircleShape)
-                        .clickable { actions.openApp(nav) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Icons.Rounded.OpenInFull, nav.label, tint = Metro.text, modifier = Modifier.size(18.dp))
-                }
-            }
         }
 
-        MetroMediaCard(state, actions, Modifier.weight(0.35f).fillMaxHeight())
+        Row(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(0.65f).fillMaxHeight()) {
+                if (nav != null) {
+                    Box(
+                        Modifier.align(Alignment.TopEnd).padding(10.dp).size(36.dp).clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.55f)).border(1.dp, Metro.glassLine, CircleShape)
+                            .clickable { actions.openApp(nav) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Rounded.OpenInFull, nav.label, tint = Metro.text, modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
+            Box(Modifier.weight(0.35f).fillMaxHeight().background(Metro.bg).padding(start = 8.dp)) {
+                MetroMediaCard(state, actions, Modifier.fillMaxSize())
+            }
+        }
     }
 }
 
