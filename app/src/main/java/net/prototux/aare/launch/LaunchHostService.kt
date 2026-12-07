@@ -263,7 +263,10 @@ class LaunchHostService : ILaunchHost.Stub {
         val LANDSCAPE_COMPAT_CHANGES = arrayOf(
             "FORCE_RESIZE_APP",
             "OVERRIDE_ANY_ORIENTATION",
+            "OVERRIDE_ANY_ORIENTATION_TO_USER",
             "OVERRIDE_ENABLE_COMPAT_IGNORE_REQUESTED_ORIENTATION",
+            "OVERRIDE_USE_DISPLAY_LANDSCAPE_NATURAL_ORIENTATION",
+            "OVERRIDE_MIN_ASPECT_RATIO_EXCLUDE_PORTRAIT_FULLSCREEN",
         )
 
         // VirtualDisplay flags (public + hidden bits). Hidden ones let a foreign app run and take focus.
