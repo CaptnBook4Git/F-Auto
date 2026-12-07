@@ -124,6 +124,7 @@ private fun LayoutChoice(layout: String, onChange: (String) -> Unit) {
         Settings.LAYOUT_CARPLAY to stringResource(R.string.setup_layout_carplay),
         Settings.LAYOUT_STRADA to stringResource(R.string.setup_layout_strada),
         Settings.LAYOUT_COCKPIT to stringResource(R.string.setup_layout_cockpit),
+        Settings.LAYOUT_METRO to stringResource(R.string.setup_layout_metro),
     ), layout, onChange)
 }
 

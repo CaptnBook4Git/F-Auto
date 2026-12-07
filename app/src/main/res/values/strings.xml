@@ -241,6 +241,7 @@
     <string name="setup_layout_carplay">CarPlay</string>
     <string name="setup_layout_strada">Strada</string>
     <string name="setup_layout_cockpit">Cockpit</string>
+    <string name="setup_layout_metro">Metro</string>
     <!-- Strada layout -->
     <string name="strada_my_vehicle">My vehicle</string>
     <string name="strada_add_photo_hint">Add a photo of your vehicle in Customize</string>

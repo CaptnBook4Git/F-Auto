@@ -569,6 +569,7 @@ private fun CustomizeTab(settings: Settings, previewRuntime: CarRuntime, carStyl
                 Settings.LAYOUT_CARPLAY to stringResource(R.string.setup_layout_carplay),
                 Settings.LAYOUT_STRADA to stringResource(R.string.setup_layout_strada),
                 Settings.LAYOUT_COCKPIT to stringResource(R.string.setup_layout_cockpit),
+                Settings.LAYOUT_METRO to stringResource(R.string.setup_layout_metro),
             ), layout) { layout = it; settings.carLayout = it }
         }
         item {
@@ -1304,6 +1305,7 @@ private fun CarScreenSettings(settings: Settings, refresh: Int, onStyleChange: (
                 Settings.LAYOUT_CARPLAY to stringResource(R.string.setup_layout_carplay),
                 Settings.LAYOUT_STRADA to stringResource(R.string.setup_layout_strada),
                 Settings.LAYOUT_COCKPIT to stringResource(R.string.setup_layout_cockpit),
+                Settings.LAYOUT_METRO to stringResource(R.string.setup_layout_metro),
             ), layout) {
                 layout = it; settings.carLayout = it
             }

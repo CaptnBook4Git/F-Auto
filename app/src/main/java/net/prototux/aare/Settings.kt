@@ -435,6 +435,8 @@ class Settings(context: Context) {
         const val LAYOUT_STRADA = "strada"
         /** [carLayout]: the Cockpit layout from `CarUI` Frames A/B — a collapsible left dock beside a split map/now-playing dashboard, with a CarPlay-style app grid. */
         const val LAYOUT_COCKPIT = "cockpit"
+        /** [carLayout]: Windows 8 Metro-style horizontal tile launcher + slim Coolwalk dock + 65/35 split dashboard. */
+        const val LAYOUT_METRO = "metro"
         const val WALLPAPER_CUSTOM = "custom"
         /** The user's wallpaper photo, in the app's files. */
         const val WALLPAPER_FILE = "wallpaper.jpg"
