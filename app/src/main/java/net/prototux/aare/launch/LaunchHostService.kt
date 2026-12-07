@@ -168,8 +168,8 @@ class LaunchHostService : ILaunchHost.Stub {
         val intent = ctx.packageManager.getLaunchIntentForPackage(pkg)
             ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK) ?: return false
         val component = intent.component?.flattenToShortString()
-        if (component != null && (amStart(onDisplay, "-S", "-n", component, "--windowingMode", "1", "--activity-clear-task") ||
-                amStart(onDisplay, "-S", "-n", component, "--activity-clear-task"))) return true
+        if (component != null && (amStart(onDisplay, "-n", component, "--windowingMode", "1", "--activity-clear-task") ||
+                amStart(onDisplay, "-n", component, "--activity-clear-task"))) return true
         val opts = ActivityOptions.makeBasic().setLaunchDisplayId(onDisplay)
         ctx.startActivity(intent, opts.toBundle())
         true

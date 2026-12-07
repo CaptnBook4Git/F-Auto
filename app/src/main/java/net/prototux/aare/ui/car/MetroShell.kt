@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -92,7 +93,10 @@ internal fun MetroShell(
     modifier: Modifier = Modifier,
 ) {
     MaterialTheme(colorScheme = colorSchemeFor(paletteFor(net.prototux.aare.Settings.STYLE_MIDNIGHT))) {
-        CompositionLocalProvider(LocalCarDimens provides LocalCarDimens.current.copy(cardRadius = 20.dp, gutter = 8.dp)) {
+        CompositionLocalProvider(
+            LocalCarDimens provides LocalCarDimens.current.copy(cardRadius = 20.dp, gutter = 8.dp),
+            LocalContentColor provides MaterialTheme.colorScheme.onBackground,
+        ) {
             Box(Modifier.fillMaxSize().background(Metro.bg).padding(8.dp).then(modifier)) {
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (!state.railOnRight) MetroDock(state, actions)
