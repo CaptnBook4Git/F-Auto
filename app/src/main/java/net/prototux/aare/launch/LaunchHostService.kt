@@ -57,7 +57,7 @@ class LaunchHostService : ILaunchHost.Stub {
 
     override fun resize(surface: Surface, width: Int, height: Int, dpi: Int) {
         val vd = display ?: return
-        runCatching { vd.resize(width, height, dpi) }
+        runCatching { vd.resize(width, height, tabletDpi(width, height, dpi)) }
         runCatching { vd.surface = surface }
     }
 
@@ -135,13 +135,21 @@ class LaunchHostService : ILaunchHost.Stub {
 
     private fun ownerContext(): Context? = ownerCtx
 
+    /** Scale DPI so smallestScreenWidthDp >= 620dp (tablet class), enabling native tablet UI and Android's large-screen orientation overrides. */
+    private fun tabletDpi(w: Int, h: Int, dpi: Int): Int {
+        val minDim = minOf(w, h)
+        if (minDim <= 0) return dpi.coerceAtLeast(120)
+        return (minDim * 160 / 620).coerceIn(120, dpi.coerceAtLeast(120))
+    }
+
     /** Build the virtual display. Trusted + its own display group lets an arbitrary app run and focus on it. */
     private fun createDisplay(ctx: Context, surface: Surface, w: Int, h: Int, dpi: Int): VirtualDisplay? {
         val dm = ctx.getSystemService(DisplayManager::class.java) ?: return null
+        val targetDpi = tabletDpi(w, h, dpi)
         // Preferred flags for hosting a foreign app interactively; fall back to the plain public ones
         // if the framework rejects the hidden bits for this uid/version.
         for (flags in intArrayOf(FULL_FLAGS, FLAG_PUBLIC or FLAG_PRESENTATION)) {
-            val vd = runCatching { dm.createVirtualDisplay("AARE app", w, h, dpi.coerceAtLeast(120), surface, flags) }
+            val vd = runCatching { dm.createVirtualDisplay("AARE app", w, h, targetDpi, surface, flags) }
                 .onFailure { Log.w(TAG, "createVirtualDisplay(flags=$flags) failed: ${it.message}") }
                 .getOrNull()
             if (vd != null) return vd
