@@ -351,7 +351,8 @@ class CarRuntime(
             "car_theme", "rail_position", "rail_auto_hide", "car_style", "car_layout", "dark_bar", "ignore_driving", "home_map_music_default", "music_widget_size" -> main.post { applyScreenSettings() }
             "wallpaper" -> main.post { ui.wallpaper = ""; applyScreenSettings() }
             // Apps shown or hidden from the phone: update the car's app list now.
-            "hidden_apps", "phone_screen", "assistant_pkg", "app_order" -> main.post { refreshApps() }
+            "hidden_apps", "phone_screen", "assistant_pkg", "app_order",
+            "standalone_apps", "standalone_app_pkgs", "browser", "car_data_app", "offline_map_app" -> main.post { refreshApps() }
         }
     }
 
@@ -422,13 +423,14 @@ class CarRuntime(
 
     private fun applyApps(found: List<CarAppInfo>, messaging: List<PhoneApp>) {
         val hidden = settings.hiddenApps
+        val standalonePkgs = if (settings.standaloneApps && AppLauncher.available(context)) settings.standaloneAppPackages else emptySet()
         val assistantPkg = assistantPackage()
         carApps.clear()
         val entries = ArrayList<CarAppEntry>()
         for (app in found) {
             val id = carId(app)
             carApps[id] = app
-            if (app.packageName in hidden) continue
+            if (app.packageName in hidden || app.packageName in standalonePkgs) continue
             val kind = when {
                 app.isNavigation -> CarAppKind.NAVIGATION
                 app.packageName == assistantPkg -> CarAppKind.ASSISTANT
@@ -438,7 +440,7 @@ class CarRuntime(
         }
         for (m in media.apps.value) {
             // An app that has a car UI of its own is shown once, as that.
-            if (m.packageName in hidden || entries.any { it.packageName == m.packageName }) continue
+            if (m.packageName in hidden || m.packageName in standalonePkgs || entries.any { it.packageName == m.packageName }) continue
             entries += CarAppEntry(mediaId(m.packageName), m.packageName, m.label, m.icon, CarAppKind.MEDIA)
         }
         // Built in, like Android Auto's: calls and the car-side settings.
@@ -451,22 +453,20 @@ class CarRuntime(
         // Ordinary phone apps the user allowed onto the car screen (needs root/Shizuku). A navigation
         // app among them (Google Maps, Waze…) counts as the car's maps app and runs while driving;
         // anything else is parked-only.
-        if (settings.standaloneApps && AppLauncher.available(context)) {
-            for (pkg in settings.standaloneAppPackages) {
-                if (pkg in hidden || entries.any { it.packageName == pkg }) continue
-                val info = runCatching { context.packageManager.getApplicationInfo(pkg, 0) }.getOrNull() ?: continue
-                val label = context.packageManager.getApplicationLabel(info).toString()
-                val icon = runCatching { context.packageManager.getApplicationIcon(info).toBitmap(128, 128) }.getOrNull()
-                entries += CarAppEntry(standaloneId(pkg), pkg, label, icon, CarAppKind.STANDALONE,
-                    navigation = pkg in CarAppInfo.KNOWN_NAVIGATION_PACKAGES)
-            }
+        for (pkg in standalonePkgs) {
+            if (entries.any { it.packageName == pkg }) continue
+            val info = runCatching { context.packageManager.getApplicationInfo(pkg, 0) }.getOrNull() ?: continue
+            val label = context.packageManager.getApplicationLabel(info).toString()
+            val icon = runCatching { context.packageManager.getApplicationIcon(info).toBitmap(128, 128) }.getOrNull()
+            entries += CarAppEntry(standaloneId(pkg), pkg, label, icon, CarAppKind.STANDALONE,
+                navigation = pkg in CarAppInfo.KNOWN_NAVIGATION_PACKAGES)
         }
         // Projection apps: a patched Google Maps whose car UI renders through the private
         // ICarProjection protocol. No root/Shizuku needed — the patch opens Maps' own permission
         // guard, so AARE binds it directly. A navigation app: it takes the Maps card and the
         // dashboard map, and keeps running while driving.
         for (p in ProjectedAppCatalog.query(context)) {
-            if (p.packageName in hidden || entries.any { it.packageName == p.packageName }) continue
+            if (p.packageName in hidden || p.packageName in standalonePkgs || entries.any { it.packageName == p.packageName }) continue
             entries += CarAppEntry(projectedId(p.packageName), p.packageName, p.label, p.icon, CarAppKind.PROJECTED, navigation = true)
         }
         if (settings.browser) {
@@ -482,7 +482,7 @@ class CarRuntime(
                 builtinIcon(R.drawable.ic_car_map), CarAppKind.OFFLINE_MAP, navigation = true)
         }
         for (m in messaging) {
-            if (m.packageName in hidden || entries.any { it.packageName == m.packageName }) continue
+            if (m.packageName in hidden || m.packageName in standalonePkgs || entries.any { it.packageName == m.packageName }) continue
             entries += CarAppEntry(messagingId(m.packageName), m.packageName, m.label, m.icon, CarAppKind.MESSAGING)
         }
         // The order chosen on the phone first, then alphabetical.

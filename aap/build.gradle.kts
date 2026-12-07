@@ -15,7 +15,12 @@ kotlin {
 }
 
 protobuf {
-    protoc { artifact = libs.protoc.get().toString() }
+    protoc {
+        val osName = System.getProperty("os.name").lowercase()
+        val osArch = System.getProperty("os.arch").lowercase()
+        val isWinArm64 = osName.contains("win") && (osArch.contains("aarch64") || osArch.contains("arm64"))
+        artifact = if (isWinArm64) "${libs.protoc.get()}:windows-x86_64@exe" else libs.protoc.get().toString()
+    }
     generateProtoTasks {
         all().configureEach {
             builtins {
