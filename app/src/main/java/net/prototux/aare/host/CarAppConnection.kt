@@ -208,7 +208,11 @@ class CarAppConnection(
     // ------------------------------------------------------------------ surface (main thread)
 
     fun surfaceAvailable(owner: Any, s: Surface, width: Int, height: Int, dpi: Int) {
-        surfaceOwner?.takeIf { it !== owner }?.let { surfaceDestroyed(it) }
+        val current = surface
+        if (current != null && surfaceOwner === owner && current.width == width && current.height == height && current.dpi == dpi && current.surface === s) {
+            return
+        }
+        surfaceOwner?.let { surfaceDestroyed(it) }
         surfaceOwner = owner
         surface = SurfaceContainer(s, width, height, dpi)
         sendSurface()
@@ -219,6 +223,8 @@ class CarAppConnection(
         val container = surface
         surfaceOwner = null
         surface = null
+        visibleArea = null
+        stableArea = null
         val cb = surfaceCallback ?: return
         if (container != null) call("onSurfaceDestroyed") { cb.onSurfaceDestroyed(Bundleable.create(container), it) }
     }

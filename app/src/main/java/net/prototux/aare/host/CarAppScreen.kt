@@ -70,7 +70,7 @@ fun CarAppScreen(conn: CarAppConnection, runtime: CarRuntime, modifier: Modifier
         // Only an app with a SurfaceCallback draws on it; otherwise (PlaceListMapTemplate expects
         // the host to draw the map, which AARE can't) a plain background instead of a black hole.
         if (usesMap(template)) {
-            if (conn.wantsSurface) host.MapSurface(Modifier.fillMaxSize())
+            if (conn.wantsSurface) androidx.compose.runtime.key(compact) { host.MapSurface(Modifier.fillMaxSize()) }
             else Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer))
         }
         when {
