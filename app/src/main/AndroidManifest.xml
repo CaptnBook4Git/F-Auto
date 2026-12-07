@@ -96,6 +96,11 @@
             android:exported="false"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:theme="@style/Theme.Aare" />
+        <activity
+            android:name=".ui.OledSoftLockActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.Aare" />
 
         <!-- Wired head units switch the phone to accessory mode with these strings. -->
         <activity

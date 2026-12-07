@@ -446,6 +446,8 @@ private fun ConnectCard(settings: Settings, state: ProjectionService.State, prev
             }
             Pill(stringResource(R.string.setup_preview_car_screen), Icons.Rounded.Tv) { ctx.startActivity(Intent(ctx, CarPreviewActivity::class.java)) }
         }
+        Spacer(Modifier.height(10.dp))
+        Pill("OLED Soft-Lock (AOD)", null) { ctx.startActivity(Intent(ctx, OledSoftLockActivity::class.java)) }
         state.lastError?.let {
             Spacer(Modifier.height(8.dp))
             Text(stringResource(R.string.setup_status_last_error, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
@@ -1640,6 +1642,7 @@ private fun AppGroup(title: String) {
 @Composable
 private fun StandaloneAppsSection(settings: Settings, ctx: android.content.Context) {
     var enabled by remember { mutableStateOf(settings.standaloneApps) }
+    var oledSoftLock by remember { mutableStateOf(settings.oledSoftLock) }
     var allowed by remember { mutableStateOf(settings.standaloneAppPackages) }
     val available = remember { AppLauncher.available(ctx) }
     Section(stringResource(R.string.standalone_section_title)) {
@@ -1647,6 +1650,9 @@ private fun StandaloneAppsSection(settings: Settings, ctx: android.content.Conte
         Spacer(Modifier.height(8.dp))
         Toggle(stringResource(R.string.standalone_toggle_title), stringResource(R.string.standalone_toggle_subtitle), enabled) {
             enabled = it; settings.standaloneApps = it
+        }
+        Toggle("OLED Soft-Lock (AOD)", "Handy beim Verbinden schwarz & wach halten (3× tippen zum Entsperren)", oledSoftLock) {
+            oledSoftLock = it; settings.oledSoftLock = it
         }
         if (enabled && !available) {
             Text(stringResource(R.string.standalone_need_root), style = MaterialTheme.typography.bodySmall,

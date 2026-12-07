@@ -248,6 +248,10 @@ class Settings(context: Context) {
      * opt-in convenience that needs root or Shizuku. These apps are not Android Auto apps; AARE
      * mirrors their normal phone UI and injects the car's touches, so it is paused while driving.
      */
+    var oledSoftLock: Boolean
+        get() = prefs.getBoolean("oled_soft_lock", false)
+        set(v) = prefs.edit { putBoolean("oled_soft_lock", v) }
+
     var standaloneApps: Boolean
         get() = prefs.getBoolean("standalone_apps", false)
         set(v) = prefs.edit { putBoolean("standalone_apps", v) }

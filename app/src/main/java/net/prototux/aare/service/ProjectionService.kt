@@ -511,6 +511,14 @@ class ProjectionService : Service() {
         session = s
         _state.update { it.copy(connected = true, transport = transport.name, certificate = cert.name, lastError = null, pendingTrust = null) }
         s.start()
+        if (settings.oledSoftLock) {
+            runCatching {
+                startActivity(
+                    Intent(this, net.prototux.aare.ui.OledSoftLockActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                )
+            }
+        }
     }
 
     private val sessionListener = object : CarSession.Listener {
