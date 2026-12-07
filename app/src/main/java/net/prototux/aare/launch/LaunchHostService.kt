@@ -148,7 +148,12 @@ class LaunchHostService : ILaunchHost.Stub {
         val targetDpi = tabletDpi(w, h, dpi)
         // Preferred flags for hosting a foreign app interactively; fall back to the plain public ones
         // if the framework rejects the hidden bits for this uid/version.
-        for (flags in intArrayOf(FULL_FLAGS, FLAG_PUBLIC or FLAG_PRESENTATION)) {
+        for (flags in intArrayOf(
+            FULL_FLAGS,
+            FLAG_PUBLIC or FLAG_PRESENTATION or FLAG_TRUSTED or FLAG_ALWAYS_UNLOCKED,
+            FLAG_PUBLIC or FLAG_PRESENTATION or FLAG_TRUSTED,
+            FLAG_PUBLIC or FLAG_PRESENTATION,
+        )) {
             val vd = runCatching { dm.createVirtualDisplay("AARE app", w, h, targetDpi, surface, flags) }
                 .onFailure { Log.w(TAG, "createVirtualDisplay(flags=$flags) failed: ${it.message}") }
                 .getOrNull()
@@ -163,8 +168,8 @@ class LaunchHostService : ILaunchHost.Stub {
         val intent = ctx.packageManager.getLaunchIntentForPackage(pkg)
             ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK) ?: return false
         val component = intent.component?.flattenToShortString()
-        if (component != null && (amStart(onDisplay, "-n", component, "--windowingMode", "1", "--activity-clear-task") ||
-                amStart(onDisplay, "-n", component, "--activity-clear-task"))) return true
+        if (component != null && (amStart(onDisplay, "-S", "-n", component, "--windowingMode", "1", "--activity-clear-task") ||
+                amStart(onDisplay, "-S", "-n", component, "--activity-clear-task"))) return true
         val opts = ActivityOptions.makeBasic().setLaunchDisplayId(onDisplay)
         ctx.startActivity(intent, opts.toBundle())
         true
